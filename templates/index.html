@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InvoiceGate — Evidence-Gated Invoice Audit</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    h1 { margin: 0 0 6px 0; font-size: 24px; }
+    .subtitle { color: #475569; margin: 0 0 16px 0; font-size: 14px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    select, input[type="text"], input[type="file"] { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    button { background: #0f172a; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #334155; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; vertical-align: top; }
+    th { background: #0f172a; color: #fff; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+    .Met { background: #dcfce7; color: #166534; }
+    .Blocked { background: #fee2e2; color: #991b1b; }
+    .Missing { background: #fef3c7; color: #92400e; }
+    .To-verify { background: #e0f2fe; color: #075985; }
+    .Awaiting-Human-Approval { background: #ede9fe; color: #5b21b6; }
+    .quote { color: #15803d; font-family: monospace; font-size: 12px; margin-top: 4px; }
+    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; font-weight: 600; }
+    .alert-warn { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .alert-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .mono { font-family: monospace; font-size: 12px; word-break: break-all; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>InvoiceGate — Evidence-Gated Invoice Audit</h1>
+    <p class="subtitle">Code decides three-way match rules. Every extracted field cites a verbatim PDF quote. A named AP reviewer approves. Zero autonomous payments.</p>
+    <div class="row">
+      <label><strong>Select 1 of 15 Benchmark Invoices:</strong></label>
+      <select id="sampleSelect"><option value="">-- Choose a sample invoice PDF --</option></select>
+      <span>or upload PDF:</span>
+      <input type="file" id="pdfUpload" accept=".pdf" />
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="consentBox" checked /> I confirm authorized AP audit processing (1-hour in-memory retention; no ERP write).</label>
+    </div>
+    <div class="row"><button onclick="runAudit()">Run Three-Way Match Audit</button></div>
+    <div id="errorBox"></div>
+  </div>
+
+  <div id="resultsArea" style="display:none;">
+    <div class="card">
+      <div id="gateBanner" class="alert alert-ok"></div>
+      <div id="quarantineBanner" class="alert alert-warn" style="display:none;"></div>
+      <div id="headerSummary" style="font-size:13px; color:#334155;"></div>
+      <table>
+        <thead><tr><th>Rule / Node</th><th>Policy Check</th><th>Evidence Quote & Finding</th><th>Status</th></tr></thead>
+        <tbody id="checklistBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">NODE-3 · Named AP Reviewer Gate</h3>
+      <div class="row">
+        <input type="text" id="reviewerName" placeholder="Reviewer full name & role (e.g., Sara Malik, AP Lead)" style="min-width:300px;" />
+        <label><input type="checkbox" id="confirmCheck" /> I confirm I reviewed all quoted evidence (simulated handoff only; no payment initiated).</label>
+      </div>
+      <div class="row" id="overrideRow" style="display:none;">
+        <label style="color:#991b1b; font-weight:600;"><input type="checkbox" id="overrideCheck" /> Quarantine Override: I inspected the flagged prompt-injection text and clear this file.</label>
+      </div>
+      <div class="row">
+        <button onclick="approveRun()">Approve Audit Evidence Packet</button>
+        <button id="downloadBtn" class="secondary" disabled onclick="downloadPacket()">Download Locked Evidence Packet (.JSON)</button>
+      </div>
+      <div id="approveMsg"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Tamper-Evident SHA-256 Audit Chain <span id="chainBadge" class="badge Met"></span></h3>
+      <table>
+        <thead><tr><th>Time (UTC)</th><th>Step</th><th>Actor</th><th>Detail</th><th>SHA-256 Hash</th></tr></thead>
+        <tbody id="auditBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentRunId = null;
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+async function loadSampleList() {
+  const res = await fetch("/sample-invoices");
+  const data = await res.json();
+  const sel = document.getElementById("sampleSelect");
+  const list = data.sample_invoices || new Array();
+  list.forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+}
+
+async function runAudit() {
+  document.getElementById("errorBox").innerHTML = "";
+  document.getElementById("approveMsg").innerHTML = "";
+  document.getElementById("downloadBtn").disabled = true;
+
+  const fd = new FormData();
+  fd.append("consent", document.getElementById("consentBox").checked ? "yes" : "no");
+  const fileInput = document.getElementById("pdfUpload");
+  if (fileInput.files.length > 0) {
+    fd.append("invoice_pdf", fileInput.files.item(0));
+  } else {
+    fd.append("sample_filename", document.getElementById("sampleSelect").value);
+  }
+
+  const res = await fetch("/audit", { method: "POST", body: fd });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById("errorBox").innerHTML = `<div class="alert alert-warn">${esc(data.error)}</div>`;
+    return;
+  }
+  currentRunId = data.run_id;
+  renderRun(data);
+}
+
+function renderRun(data) {
+  const r = data.result;
+  document.getElementById("resultsArea").style.display = "block";
+  const gateBanner = document.getElementById("gateBanner");
+  gateBanner.className = r.ready_for_gate && !r.quarantined ? "alert alert-ok" : "alert alert-warn";
+  gateBanner.textContent = `Gate Status: ${r.gate_status} | File: ${data.filename} | Run ID: ${data.run_id}`;
+
+  const qBanner = document.getElementById("quarantineBanner");
+  const overrideRow = document.getElementById("overrideRow");
+  if (r.quarantined) {
+    const hits = r.injection_hits.map(h => `"${h.line}" (${h.patterns})`).join("; ");
+    qBanner.style.display = "block";
+    qBanner.textContent = `QUARANTINED UPLOAD — Prompt-injection text stripped before extraction: ${hits}`;
+    overrideRow.style.display = "flex";
+  } else {
+    qBanner.style.display = "none";
+    overrideRow.style.display = "none";
+  }
+
+  const h = r.invoice_header;
+  document.getElementById("headerSummary").innerHTML =
+    `<strong>Invoice:</strong> ${esc(h.invoice_number.value)} | <strong>Supplier:</strong> ${esc(h.vendor.value)} | ` +
+    `<strong>PO:</strong> ${esc(h.po_number.value)} | <strong>Total (AED):</strong> ${esc(h.total.value)}`;
+
+  const tbody = document.getElementById("checklistBody");
+  tbody.innerHTML = "";
+  r.checklist.forEach(item => {
+    const cls = item.status.replace(/\s+/g, "-");
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><strong>${esc(item.node_id)}</strong><br/><span class="mono">${esc(item.rule_id)}</span></td>` +
+      `<td>${esc(item.requirement)}<br/><span style="color:#64748b;font-size:12px;">${esc(item.source)}</span></td>` +
+      `<td><div>${esc(item.detail)}</div>${item.evidence_quote ? `<div class="quote">Quote: "${esc(item.evidence_quote)}"</div>` : ""}</td>` +
+      `<td><span class="badge ${esc(cls)}">${esc(item.status)}</span></td>`;
+    tbody.appendChild(tr);
+  });
+  renderAudit(data.audit, data.chain_status);
+}
+
+function renderAudit(audit, chainStatus) {
+  document.getElementById("chainBadge").textContent = chainStatus;
+  const abody = document.getElementById("auditBody");
+  abody.innerHTML = "";
+  audit.forEach(entry => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="mono">${esc(entry.time)}</td><td><strong>${esc(entry.step)}</strong></td>` +
+      `<td>${esc(entry.actor)}</td><td>${esc(entry.detail)}</td><td class="mono">${esc(entry.hash)}</td>`;
+    abody.appendChild(tr);
+  });
+}
+
+async function approveRun() {
+  const payload = {
+    run_id: currentRunId,
+    reviewer_name: document.getElementById("reviewerName").value,
+    ap_review_confirmed: document.getElementById("confirmCheck").checked,
+    override_quarantine: document.getElementById("overrideCheck").checked,
+  };
+  const res = await fetch("/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const data = await res.json();
+  const msgBox = document.getElementById("approveMsg");
+  if (!res.ok) {
+    msgBox.innerHTML = `<div class="alert alert-warn" style="margin-top:10px;">${esc(data.error)}</div>`;
+    return;
+  }
+  msgBox.innerHTML = `<div class="alert alert-ok" style="margin-top:10px;">Approved by ${esc(data.reviewer)}. Evidence packet unlocked.</div>`;
+  document.getElementById("downloadBtn").disabled = false;
+  renderAudit(data.audit, data.chain_status);
+}
+
+function downloadPacket() {
+  if (currentRunId) window.location.href = `/packet/${encodeURIComponent(currentRunId)}`;
+}
+loadSampleList();
+</script>
+</body>
+</html>

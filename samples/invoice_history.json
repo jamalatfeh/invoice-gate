@@ -1,0 +1,20 @@
+[
+  {
+    "invoice_number": "INV-8841",
+    "vendor": "Gulf Medical Supplies LLC",
+    "amount": 3950.0,
+    "date": "2026-10-15"
+  },
+  {
+    "invoice_number": "INV-9012",
+    "vendor": "Emirates MEP Contracting Co",
+    "amount": 10700.0,
+    "date": "2026-11-10"
+  },
+  {
+    "invoice_number": "INV-7730",
+    "vendor": "Al Noor Clinical Diagnostics",
+    "amount": 7440.0,
+    "date": "2026-11-22"
+  }
+]

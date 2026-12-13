@@ -1,0 +1,129 @@
+{
+  "service_id": "invoice_gate_ap_v1",
+  "title": "InvoiceGate — Three-Way Match & Audit Policy",
+  "jurisdiction": "Multi-Jurisdiction Commercial AP (AED / USD)",
+  "version": "1.0.0",
+  "nodes": [
+    { "node_id": "NODE-1", "title": "Intake & Quote-Verified Extraction" },
+    { "node_id": "NODE-2", "title": "Three-Way Match & Fraud Controls" },
+    { "node_id": "NODE-3", "title": "Human AP Approval Gate" }
+  ],
+  "rules": [
+    {
+      "rule_id": "INV-EXT-001",
+      "node_id": "NODE-1",
+      "check_type": "header_fields",
+      "severity": "block",
+      "required": true,
+      "depends_on": [],
+      "requirement": "Invoice number, supplier name, PO reference, and total must match verbatim quotes in the uploaded PDF",
+      "field_key": "header_bundle",
+      "params": { "required_fields": ["invoice_number", "vendor", "po_number", "total"] },
+      "source": "AP Control 1.1: Evidence-backed document intake"
+    },
+    {
+      "rule_id": "INV-DUP-001",
+      "node_id": "NODE-2",
+      "check_type": "duplicate",
+      "severity": "block",
+      "required": true,
+      "depends_on": ["INV-EXT-001"],
+      "requirement": "Exact invoice number must not already exist for this supplier in invoice history",
+      "field_key": "invoice_number",
+      "params": { "match_mode": "exact_number", "history_days": 365 },
+      "source": "AP Control 2.1: Exact duplicate invoice prevention"
+    },
+    {
+      "rule_id": "INV-DUP-002",
+      "node_id": "NODE-2",
+      "check_type": "duplicate",
+      "severity": "warn",
+      "required": false,
+      "depends_on": ["INV-EXT-001"],
+      "requirement": "Flag potential split or re-numbered duplicate (same supplier + identical total within 30 days)",
+      "field_key": "total",
+      "params": { "match_mode": "vendor_amount_window", "window_days": 30 },
+      "source": "AP Control 2.2: Split-invoice anomaly detection"
+    },
+    {
+      "rule_id": "INV-PO-001",
+      "node_id": "NODE-2",
+      "check_type": "po_match",
+      "severity": "block",
+      "required": true,
+      "depends_on": ["INV-EXT-001"],
+      "requirement": "Referenced PO number must exist and supplier name must match PO vendor or approved alias",
+      "field_key": "po_number",
+      "params": {},
+      "source": "AP Control 3.1: Authorized purchase order verification"
+    },
+    {
+      "rule_id": "INV-GRN-001",
+      "node_id": "NODE-2",
+      "check_type": "receipt",
+      "severity": "block",
+      "required": true,
+      "depends_on": ["INV-PO-001"],
+      "requirement": "Approved Goods Received Note (GRN) must exist for the referenced PO",
+      "field_key": "grn_number",
+      "params": {},
+      "source": "AP Control 3.2: Proof of delivery before payment"
+    },
+    {
+      "rule_id": "INV-QTY-001",
+      "node_id": "NODE-2",
+      "check_type": "quantity",
+      "severity": "block",
+      "required": true,
+      "depends_on": ["INV-GRN-001"],
+      "requirement": "Invoiced line quantities must not exceed received GRN quantities",
+      "field_key": "lines",
+      "params": { "tolerance_pct": 0.0 },
+      "source": "AP Control 3.3: Quantity three-way reconciliation"
+    },
+    {
+      "rule_id": "INV-PRC-001",
+      "node_id": "NODE-2",
+      "check_type": "price",
+      "severity": "block",
+      "required": true,
+      "depends_on": ["INV-PO-001"],
+      "requirement": "Invoiced unit prices must not exceed contracted PO unit prices beyond 2% tolerance",
+      "field_key": "lines",
+      "params": { "tolerance_pct": 2.0 },
+      "source": "AP Control 3.4: Contracted price variance check"
+    },
+    {
+      "rule_id": "INV-TOT-001",
+      "node_id": "NODE-2",
+      "check_type": "total",
+      "severity": "block",
+      "required": true,
+      "depends_on": ["INV-QTY-001", "INV-PRC-001"],
+      "requirement": "Sum of invoiced line totals must match quoted invoice total within 0.05",
+      "field_key": "total",
+      "params": { "tolerance_abs": 0.05 },
+      "source": "AP Control 3.5: Arithmetic integrity check"
+    },
+    {
+      "rule_id": "INV-GATE-001",
+      "node_id": "NODE-3",
+      "check_type": "gate",
+      "severity": "block",
+      "required": true,
+      "depends_on": [
+        "INV-EXT-001",
+        "INV-DUP-001",
+        "INV-PO-001",
+        "INV-GRN-001",
+        "INV-QTY-001",
+        "INV-PRC-001",
+        "INV-TOT-001"
+      ],
+      "requirement": "Explicit named AP reviewer sign-off required before unlocking audit evidence packet",
+      "field_key": "human_approval",
+      "params": {},
+      "source": "InvoiceGate Policy: Zero autonomous payments or ERP writes"
+    }
+  ]
+}

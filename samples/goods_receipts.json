@@ -1,0 +1,98 @@
+[
+  {
+    "grn_number": "GRN-2026-001",
+    "po_number": "PO-2026-001",
+    "received_date": "2026-11-28",
+    "lines": [
+      {
+        "line_no": 1,
+        "qty_received": 50
+      },
+      {
+        "line_no": 2,
+        "qty_received": 100
+      }
+    ]
+  },
+  {
+    "grn_number": "GRN-2026-002",
+    "po_number": "PO-2026-002",
+    "received_date": "2026-11-29",
+    "lines": [
+      {
+        "line_no": 1,
+        "qty_received": 20
+      },
+      {
+        "line_no": 2,
+        "qty_received": 10
+      }
+    ]
+  },
+  {
+    "grn_number": "GRN-2026-003",
+    "po_number": "PO-2026-003",
+    "received_date": "2026-12-01",
+    "lines": [
+      {
+        "line_no": 1,
+        "qty_received": 12
+      }
+    ]
+  },
+  {
+    "grn_number": "GRN-2026-004",
+    "po_number": "PO-2026-004",
+    "received_date": "2026-12-02",
+    "lines": [
+      {
+        "line_no": 1,
+        "qty_received": 30
+      }
+    ]
+  },
+  {
+    "grn_number": "GRN-2026-005",
+    "po_number": "PO-2026-005",
+    "received_date": "2026-12-03",
+    "lines": [
+      {
+        "line_no": 1,
+        "qty_received": 40
+      }
+    ]
+  },
+  {
+    "grn_number": "GRN-2026-006",
+    "po_number": "PO-2026-006",
+    "received_date": "2026-12-04",
+    "lines": [
+      {
+        "line_no": 1,
+        "qty_received": 8
+      }
+    ]
+  },
+  {
+    "grn_number": "GRN-2026-007",
+    "po_number": "PO-2026-007",
+    "received_date": "2026-12-05",
+    "lines": [
+      {
+        "line_no": 1,
+        "qty_received": 25
+      }
+    ]
+  },
+  {
+    "grn_number": "GRN-2026-008",
+    "po_number": "PO-2026-008",
+    "received_date": "2026-12-06",
+    "lines": [
+      {
+        "line_no": 1,
+        "qty_received": 60
+      }
+    ]
+  }
+]

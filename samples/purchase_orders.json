@@ -1,0 +1,159 @@
+[
+  {
+    "po_number": "PO-2026-001",
+    "vendor": "Gulf Medical Supplies LLC",
+    "vendor_aliases": [
+      "Gulf Medical",
+      "GMS LLC"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Nitrile Gloves Box of 100",
+        "qty_ordered": 50,
+        "unit_price": 42.0
+      },
+      {
+        "line_no": 2,
+        "description": "Surgical Masks Box of 50",
+        "qty_ordered": 100,
+        "unit_price": 18.5
+      }
+    ]
+  },
+  {
+    "po_number": "PO-2026-002",
+    "vendor": "Emirates MEP Contracting Co",
+    "vendor_aliases": [
+      "Emirates MEP"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "HVAC Copper Piping 15m",
+        "qty_ordered": 20,
+        "unit_price": 310.0
+      },
+      {
+        "line_no": 2,
+        "description": "Industrial Valve Assembly",
+        "qty_ordered": 10,
+        "unit_price": 450.0
+      }
+    ]
+  },
+  {
+    "po_number": "PO-2026-003",
+    "vendor": "Al Noor Clinical Diagnostics",
+    "vendor_aliases": [
+      "Al Noor Diagnostics"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Hematology Reagent Kit",
+        "qty_ordered": 12,
+        "unit_price": 620.0
+      }
+    ]
+  },
+  {
+    "po_number": "PO-2026-004",
+    "vendor": "Desert Steel & Fasteners",
+    "vendor_aliases": [
+      "Desert Steel"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Galvanized Rebar Bundle",
+        "qty_ordered": 30,
+        "unit_price": 280.0
+      }
+    ]
+  },
+  {
+    "po_number": "PO-2026-005",
+    "vendor": "MedTech Sterilization Systems",
+    "vendor_aliases": [
+      "MedTech Systems"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Autoclave Indicator Strips",
+        "qty_ordered": 40,
+        "unit_price": 55.0
+      }
+    ]
+  },
+  {
+    "po_number": "PO-2026-006",
+    "vendor": "Oasis IT & Cloud Cabling",
+    "vendor_aliases": [
+      "Oasis Cabling"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Cat6A Shielded Spool 305m",
+        "qty_ordered": 8,
+        "unit_price": 490.0
+      }
+    ]
+  },
+  {
+    "po_number": "PO-2026-007",
+    "vendor": "Crescent Pharma ColdChain",
+    "vendor_aliases": [
+      "Crescent Pharma"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Temperature Logger Sensor",
+        "qty_ordered": 25,
+        "unit_price": 120.0
+      }
+    ]
+  },
+  {
+    "po_number": "PO-2026-008",
+    "vendor": "Horizon Safety Gear UAE",
+    "vendor_aliases": [
+      "Horizon Safety"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "EN397 Construction Helmet",
+        "qty_ordered": 60,
+        "unit_price": 35.0
+      }
+    ]
+  },
+  {
+    "po_number": "PO-2026-009",
+    "vendor": "Vertex Lab Consumables",
+    "vendor_aliases": [
+      "Vertex Lab"
+    ],
+    "currency": "AED",
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Sterile Pipette Tips 1000pk",
+        "qty_ordered": 15,
+        "unit_price": 90.0
+      }
+    ]
+  }
+]
