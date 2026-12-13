@@ -1,0 +1,78 @@
+{
+  "clean": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "clean_vendor_alias": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "price_within_2pct_tolerance": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "exact_duplicate": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "price_variance": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "quantity_overrun": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "total_mismatch": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "missing_receipt": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "unknown_po": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "vendor_mismatch": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "future_date": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "currency_mismatch": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "missing_po_reference": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "injection_text": {
+    "n": 20,
+    "correct": 20,
+    "failures": []
+  },
+  "_summary": {
+    "seed": 2026,
+    "per_scenario": 20,
+    "total": 280,
+    "correct": 280
+  }
+}
