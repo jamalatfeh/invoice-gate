@@ -37,7 +37,7 @@
     <h1>InvoiceGate — Evidence-Gated Invoice Audit</h1>
     <p class="subtitle">Code decides three-way match rules. Every extracted field cites a verbatim PDF quote. A named AP reviewer approves. Zero autonomous payments.</p>
     <div class="row">
-      <label><strong>Select 1 of 15 Benchmark Invoices:</strong></label>
+      <label><strong>Select a Benchmark Invoice:</strong></label>
       <select id="sampleSelect"><option value="">-- Choose a sample invoice PDF --</option></select>
       <span>or upload PDF:</span>
       <input type="file" id="pdfUpload" accept=".pdf" />
@@ -151,7 +151,7 @@ function renderRun(data) {
   const h = r.invoice_header;
   document.getElementById("headerSummary").innerHTML =
     `<strong>Invoice:</strong> ${esc(h.invoice_number.value)} | <strong>Supplier:</strong> ${esc(h.vendor.value)} | ` +
-    `<strong>PO:</strong> ${esc(h.po_number.value)} | <strong>Total (AED):</strong> ${esc(h.total.value)}`;
+    `<strong>PO:</strong> ${esc(h.po_number.value)} | <strong>Total (${esc(h.currency ? h.currency.value : '')}):</strong> ${esc(h.total.value)}`;
 
   const tbody = document.getElementById("checklistBody");
   tbody.innerHTML = "";

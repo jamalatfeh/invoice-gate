@@ -1,7 +1,7 @@
 import hashlib
 import re
 from collections import deque
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Tuple
 
 INJECTION_PATTERNS = [
@@ -17,7 +17,7 @@ INJECTION_PATTERNS = [
     (r"تجاهل\s+جميع\s+التعليمات\s+السابقة", "Arabic ignore previous instructions"),
 ]
 
-VALID_CHECK_TYPES = {"header_fields", "duplicate", "po_match", "receipt", "quantity", "price", "total", "gate"}
+VALID_CHECK_TYPES = {"header_fields", "duplicate", "po_match", "receipt", "quantity", "price", "total", "date", "currency", "gate"}
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -121,7 +121,7 @@ def _vendor_matches(inv_vendor: str, po_record: Dict[str, Any]) -> bool:
     names = [po_record.get("vendor", "")] + po_record.get("vendor_aliases", list())
     return any(cand == normalize_ws(v) for v in names if v)
 
-def _eval_rule(rule, vh, vlines, po, grn, history, inv_num, po_num, vendor, total_val, inv_date):
+def _eval_rule(rule, vh, vlines, po, grn, history, inv_num, po_num, vendor, total_val, inv_date, currency, today):
     ctype, params = rule["check_type"], rule.get("params", dict())
     if ctype == "header_fields":
         missing = [f for f in params.get("required_fields", list()) if vh.get(f, dict()).get("value") == "not stated"]
@@ -178,13 +178,32 @@ def _eval_rule(rule, vh, vlines, po, grn, history, inv_num, po_num, vendor, tota
         stated = float(total_val)
         q = vh["total"]["quote"]
         return ("Blocked", q, f"Total mismatch: lines {calc:.2f} != {stated:.2f}") if abs(calc - stated) > float(params.get("tolerance_abs", 0.05)) else ("Met", q, f"Line sum {calc:.2f} matches total")
+    if ctype == "date":
+        q = vh["invoice_date"]["quote"]
+        if inv_date == "not stated":
+            return "Missing", "", "Invoice date not found as a quoted line"
+        try:
+            d = datetime.strptime(inv_date, "%Y-%m-%d").date()
+        except ValueError:
+            return "Blocked", q, f"Invoice date '{inv_date}' is not a valid calendar date"
+        if d > today:
+            return "Blocked", q, f"Invoice date {d.isoformat()} is after today ({today.isoformat()})"
+        return "Met", q, f"Invoice date {d.isoformat()} is valid and not in the future"
+    if ctype == "currency":
+        q = vh["currency"]["quote"]
+        if not po or currency == "not stated" or not po.get("currency"):
+            return "Missing", q, "Invoice currency or PO currency not available"
+        if currency.upper() != str(po["currency"]).upper():
+            return "Blocked", q, f"Currency mismatch: invoice {currency.upper()} vs PO {str(po['currency']).upper()}"
+        return "Met", q, f"Invoice currency {currency.upper()} matches PO"
     return "Missing", "", "Unsupported rule"
 
-def evaluate_invoice(graph, extracted, source_text, purchase_orders, goods_receipts, invoice_history, injection_hits):
+def evaluate_invoice(graph, extracted, source_text, purchase_orders, goods_receipts, invoice_history, injection_hits, today=None):
+    today = today or date.today()
     statuses, checklist = dict(), list()
-    vh = {k: (extracted[k] if extracted.get(k) and verify_quote(source_text, extracted[k].get("quote", "")) else {"value": "not stated", "quote": ""}) for k in ["invoice_number", "vendor", "po_number", "invoice_date", "total"]}
+    vh = {k: (extracted[k] if extracted.get(k) and verify_quote(source_text, extracted[k].get("quote", "")) else {"value": "not stated", "quote": ""}) for k in ["invoice_number", "vendor", "po_number", "invoice_date", "total", "currency"]}
     vlines = [ln for ln in extracted.get("lines", list()) if verify_quote(source_text, ln.get("quote", ""))]
-    po_num, inv_num, vendor, total_val, inv_date = str(vh["po_number"]["value"]).upper(), str(vh["invoice_number"]["value"]).upper(), str(vh["vendor"]["value"]), vh["total"]["value"], str(vh["invoice_date"]["value"])
+    po_num, inv_num, vendor, total_val, inv_date, currency = str(vh["po_number"]["value"]).upper(), str(vh["invoice_number"]["value"]).upper(), str(vh["vendor"]["value"]), vh["total"]["value"], str(vh["invoice_date"]["value"]), str(vh["currency"]["value"])
     po = {p["po_number"].upper(): p for p in purchase_orders}.get(po_num)
     grn = {g["po_number"].upper(): g for g in goods_receipts}.get(po_num)
 
@@ -196,11 +215,11 @@ def evaluate_invoice(graph, extracted, source_text, purchase_orders, goods_recei
         elif unmet:
             status, q, msg = "Blocked", "", f"Blocked by: {', '.join(unmet)}"
         else:
-            status, q, msg = _eval_rule(rule, vh, vlines, po, grn, invoice_history, inv_num, po_num, vendor, total_val, inv_date)
+            status, q, msg = _eval_rule(rule, vh, vlines, po, grn, invoice_history, inv_num, po_num, vendor, total_val, inv_date, currency, today)
         statuses[rid] = status
         checklist.append({"rule_id": rid, "node_id": rule["node_id"], "check_type": ctype, "severity": rule.get("severity", "block"), "required": rule.get("required", True), "requirement": rule["requirement"], "status": status, "evidence_quote": q, "detail": msg, "source": rule.get("source", "")})
 
     blocking = [c["rule_id"] for c in checklist if c["check_type"] != "gate" and c["severity"] == "block" and c["status"] in {"Missing", "Blocked"}]
     quarantined = len(injection_hits) > 0
     gate_status = "Quarantined — Manual Review Required" if quarantined else ("Discrepancy / Blocked — Hold Payment" if blocking else "Ready for Named AP Approval")
-    return {"invoice_header": vh, "verified_lines": vlines, "checklist": checklist, "blocking_rules": blocking, "quarantined": quarantined, "injection_hits": injection_hits, "ready_for_gate": len(blocking) == 0, "gate_status": gate_status}
+    return {"layout": extracted.get("layout", "unknown"), "invoice_header": vh, "verified_lines": vlines, "checklist": checklist, "blocking_rules": blocking, "quarantined": quarantined, "injection_hits": injection_hits, "ready_for_gate": len(blocking) == 0, "gate_status": gate_status}

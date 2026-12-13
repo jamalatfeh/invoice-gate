@@ -39,34 +39,98 @@ def read_pdf_text(file_storage) -> str:
     return "\n".join(page.extract_text() or "" for page in reader.pages)
 
 
-def deterministic_extract_invoice(clean_text: str) -> Dict[str, Any]:
+NUM = r"(\d[\d,]*(?:\.\d+)?)"
+MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+def _num(raw: str) -> float:
+    return float(raw.replace(",", ""))
+
+
+def _extract_layout_a(clean_text: str) -> Dict[str, Any]:
+    """Layout A: 'TAX INVOICE: ...' header lines and 'LINE-n | desc | qty | unit | total' rows."""
     extracted: Dict[str, Any] = {"lines": list()}
     patterns = {
-        "invoice_number": r"TAX INVOICE:\s*([A-Z0-9-]+)",
-        "vendor": r"Supplier:\s*(.+)",
-        "po_number": r"PO Reference:\s*([A-Z0-9-]+)",
-        "invoice_date": r"Invoice Date:\s*(\d{4}-\d{2}-\d{2})",
-        "total": r"Invoice Total\s*\([A-Z]+\):\s*([0-9][0-9,]*(?:\.[0-9]+)?)",
+        "invoice_number": r"TAX INVOICE:[ \t]*([A-Z0-9-]+)",
+        "vendor": r"Supplier:[ \t]*(.+)",
+        "po_number": r"PO Reference:[ \t]*([A-Z0-9-]+)",
+        "invoice_date": r"Invoice Date:[ \t]*(\d{4}-\d{2}-\d{2})",
     }
     for key, pat in patterns.items():
         m = re.search(pat, clean_text, flags=re.IGNORECASE)
         if m:
-            raw_val = m.group(1).strip()
-            extracted[key] = {"value": float(raw_val.replace(",", "")) if key == "total" else raw_val, "quote": m.group(0).strip()}
-
-    line_pat = re.compile(
-        r"LINE-(\d+)\s*\|\s*([^|]+?)\s*\|\s*(\d[\d,]*(?:\.\d+)?)\s*\|\s*(\d[\d,]*(?:\.\d+)?)\s*\|\s*(\d[\d,]*(?:\.\d+)?)",
-        flags=re.IGNORECASE,
-    )
+            extracted[key] = {"value": m.group(1).strip(), "quote": m.group(0).strip()}
+    m = re.search(r"Invoice Total[ \t]*\(([A-Z]{3})\):[ \t]*" + NUM, clean_text, flags=re.IGNORECASE)
+    if m:
+        extracted["total"] = {"value": _num(m.group(2)), "quote": m.group(0).strip()}
+        extracted["currency"] = {"value": m.group(1).upper(), "quote": m.group(0).strip()}
+    line_pat = re.compile(r"LINE-(\d+)\s*\|\s*([^|]+?)\s*\|\s*" + NUM + r"\s*\|\s*" + NUM + r"\s*\|\s*" + NUM, flags=re.IGNORECASE)
     for m in line_pat.finditer(clean_text):
         extracted["lines"].append({
-            "line_no": int(m.group(1)),
-            "description": m.group(2).strip(),
-            "qty": float(m.group(3).replace(",", "")),
-            "unit_price": float(m.group(4).replace(",", "")),
-            "line_total": float(m.group(5).replace(",", "")),
+            "line_no": int(m.group(1)), "description": m.group(2).strip(),
+            "qty": _num(m.group(3)), "unit_price": _num(m.group(4)), "line_total": _num(m.group(5)),
             "quote": m.group(0).strip(),
         })
+    return extracted
+
+
+def _extract_layout_b(clean_text: str) -> Dict[str, Any]:
+    """Layout B: 'COMMERCIAL INVOICE' with 'Invoice No', 'Vendor', 'Customer PO', 'Invoice Date: 10 Dec 2026',
+    numbered item rows 'n Description qty unit amount' and 'TOTAL DUE (CUR) amount'."""
+    extracted: Dict[str, Any] = {"lines": list()}
+    patterns = {
+        "invoice_number": r"Invoice No\.?:?[ \t]*([A-Z0-9-]+)",
+        "vendor": r"Vendor:[ \t]*(.+)",
+        "po_number": r"Customer PO:[ \t]*([A-Z0-9-]+)",
+    }
+    for key, pat in patterns.items():
+        m = re.search(pat, clean_text, flags=re.IGNORECASE)
+        if m:
+            extracted[key] = {"value": m.group(1).strip(), "quote": m.group(0).strip()}
+    m = re.search(r"Invoice Date:[ \t]*(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})", clean_text, flags=re.IGNORECASE)
+    if m:
+        mon = MONTHS.get(m.group(2).lower())
+        iso = f"{int(m.group(3)):04d}-{mon:02d}-{int(m.group(1)):02d}" if mon else m.group(0).strip()
+        extracted["invoice_date"] = {"value": iso, "quote": m.group(0).strip()}
+    m = re.search(r"TOTAL DUE[ \t]*\(?([A-Z]{3})\)?[ \t]*:?[ \t]*" + NUM, clean_text, flags=re.IGNORECASE)
+    if m:
+        extracted["total"] = {"value": _num(m.group(2)), "quote": m.group(0).strip()}
+        extracted["currency"] = {"value": m.group(1).upper(), "quote": m.group(0).strip()}
+    row_pat = re.compile(r"^[ \t]*(\d{1,3})[ \t]+(.+?)[ \t]+" + NUM + r"[ \t]+" + NUM + r"[ \t]+" + NUM + r"[ \t]*$", flags=re.MULTILINE)
+    for m in row_pat.finditer(clean_text):
+        extracted["lines"].append({
+            "line_no": int(m.group(1)), "description": m.group(2).strip(),
+            "qty": _num(m.group(3)), "unit_price": _num(m.group(4)), "line_total": _num(m.group(5)),
+            "quote": m.group(0).strip(),
+        })
+    if not extracted["lines"]:
+        # Table cells often come out one per line: item, description, qty, unit price, amount.
+        rows = [r.strip() for r in clean_text.splitlines()]
+        num_re = re.compile("^" + NUM + "$")
+        i = 0
+        while i + 4 < len(rows):
+            item, desc, q, u, t = rows[i:i + 5]
+            if re.fullmatch(r"\d{1,3}", item) and desc and not num_re.match(desc) and num_re.match(q) and num_re.match(u) and num_re.match(t):
+                extracted["lines"].append({
+                    "line_no": int(item), "description": desc,
+                    "qty": _num(q), "unit_price": _num(u), "line_total": _num(t),
+                    "quote": " ".join(rows[i:i + 5]),
+                })
+                i += 5
+            else:
+                i += 1
+    return extracted
+
+
+def deterministic_extract_invoice(clean_text: str) -> Dict[str, Any]:
+    """Pick the layout by its fixed marker; an unknown layout extracts nothing and every check shows Missing."""
+    if re.search(r"TAX INVOICE:", clean_text, flags=re.IGNORECASE):
+        extracted, layout = _extract_layout_a(clean_text), "A"
+    elif re.search(r"COMMERCIAL INVOICE", clean_text, flags=re.IGNORECASE):
+        extracted, layout = _extract_layout_b(clean_text), "B"
+    else:
+        extracted, layout = {"lines": list()}, "unknown"
+    extracted["layout"] = layout
     return extracted
 
 
@@ -106,7 +170,7 @@ def audit_invoice():
             with safe_path.open("rb") as fh:
                 raw_text = read_pdf_text(fh)
         else:
-            return jsonify({"error": "Upload a PDF invoice or select one of the 15 sample invoices"}), 400
+            return jsonify({"error": "Upload a PDF invoice or select one of the sample invoices"}), 400
     except Exception:
         return jsonify({"error": "Unreadable or corrupt PDF file. Please upload a valid unlocked PDF."}), 400
 
@@ -121,7 +185,7 @@ def audit_invoice():
         chain_entry(audit_chain, "1_DOC_SCAN", "safety_scanner", f"{filename}: clean scan")
 
     extracted = deterministic_extract_invoice(safe_text)
-    chain_entry(audit_chain, "2_EXTRACT", "deterministic_quote_extractor", f"Extracted {len(extracted.get('lines', list()))} line(s)")
+    chain_entry(audit_chain, "2_EXTRACT", "deterministic_quote_extractor", f"Extracted {len(extracted.get('lines', list()))} line(s); layout {extracted['layout']}")
 
     result = evaluate_invoice(GRAPH, extracted, safe_text, PURCHASE_ORDERS, GOODS_RECEIPTS, INVOICE_HISTORY, injection_hits)
     chain_entry(audit_chain, "3_ORCHESTRATE", "rules_engine", f"Evaluated {len(GRAPH['nodes'])} nodes; status={result['gate_status']}")

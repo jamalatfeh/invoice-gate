@@ -173,4 +173,13 @@ for fname, inv_no, vendor, po_no, inv_date, lines, total, note in invoices:
         c.drawString(50, y, note)
     c.save()
 
-print("Generated 3 JSON datasets and 15 sample invoice PDFs in samples/invoices/.")
+# Samples 16-20: second invoice layout and the two newer controls (date, currency).
+from invoice_pdf import write_layout_a, write_layout_b
+
+write_layout_b(INV_DIR / "16_layoutB_clean_desert_steel.pdf", "INV-B-1001", "Desert Steel & Fasteners", "PO-2026-004", "2026-12-12", [(1, "Galvanized Rebar Bundle", 30, 280.00)], 8400.00)
+write_layout_b(INV_DIR / "17_layoutB_price_var_gulf_medical.pdf", "INV-B-1002", "Gulf Medical Supplies LLC", "PO-2026-001", "2026-12-12", [(1, "Nitrile Gloves Box of 100", 50, 46.00), (2, "Surgical Masks Box of 50", 100, 18.50)], 4150.00)
+write_layout_a(INV_DIR / "18_future_date_medtech.pdf", "INV-5601", "MedTech Sterilization Systems", "PO-2026-005", "2027-03-01", [(1, "Autoclave Indicator Strips", 40, 55.00)], 2200.00)
+write_layout_b(INV_DIR / "19_currency_mismatch_emirates_mep.pdf", "INV-B-1003", "Emirates MEP Contracting Co", "PO-2026-002", "2026-12-12", [(1, "HVAC Copper Piping 15m", 20, 310.00), (2, "Industrial Valve Assembly", 10, 450.00)], 10700.00, currency="USD")
+write_layout_b(INV_DIR / "20_layoutB_qty_overrun_oasis.pdf", "INV-B-1004", "Oasis IT & Cloud Cabling", "PO-2026-006", "2026-12-12", [(1, "Cat6A Shielded Spool 305m", 9, 490.00)], 4410.00)
+
+print("Generated 3 JSON datasets and 20 sample invoice PDFs in samples/invoices/.")

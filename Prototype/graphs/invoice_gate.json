@@ -4,9 +4,18 @@
   "jurisdiction": "Multi-Jurisdiction Commercial AP (AED / USD)",
   "version": "1.0.0",
   "nodes": [
-    { "node_id": "NODE-1", "title": "Intake & Quote-Verified Extraction" },
-    { "node_id": "NODE-2", "title": "Three-Way Match & Fraud Controls" },
-    { "node_id": "NODE-3", "title": "Human AP Approval Gate" }
+    {
+      "node_id": "NODE-1",
+      "title": "Intake & Quote-Verified Extraction"
+    },
+    {
+      "node_id": "NODE-2",
+      "title": "Three-Way Match & Fraud Controls"
+    },
+    {
+      "node_id": "NODE-3",
+      "title": "Human AP Approval Gate"
+    }
   ],
   "rules": [
     {
@@ -18,7 +27,14 @@
       "depends_on": [],
       "requirement": "Invoice number, supplier name, PO reference, and total must match verbatim quotes in the uploaded PDF",
       "field_key": "header_bundle",
-      "params": { "required_fields": ["invoice_number", "vendor", "po_number", "total"] },
+      "params": {
+        "required_fields": [
+          "invoice_number",
+          "vendor",
+          "po_number",
+          "total"
+        ]
+      },
       "source": "AP Control 1.1: Evidence-backed document intake"
     },
     {
@@ -27,10 +43,15 @@
       "check_type": "duplicate",
       "severity": "block",
       "required": true,
-      "depends_on": ["INV-EXT-001"],
+      "depends_on": [
+        "INV-EXT-001"
+      ],
       "requirement": "Exact invoice number must not already exist for this supplier in invoice history",
       "field_key": "invoice_number",
-      "params": { "match_mode": "exact_number", "history_days": 365 },
+      "params": {
+        "match_mode": "exact_number",
+        "history_days": 365
+      },
       "source": "AP Control 2.1: Exact duplicate invoice prevention"
     },
     {
@@ -39,10 +60,15 @@
       "check_type": "duplicate",
       "severity": "warn",
       "required": false,
-      "depends_on": ["INV-EXT-001"],
+      "depends_on": [
+        "INV-EXT-001"
+      ],
       "requirement": "Flag potential split or re-numbered duplicate (same supplier + identical total within 30 days)",
       "field_key": "total",
-      "params": { "match_mode": "vendor_amount_window", "window_days": 30 },
+      "params": {
+        "match_mode": "vendor_amount_window",
+        "window_days": 30
+      },
       "source": "AP Control 2.2: Split-invoice anomaly detection"
     },
     {
@@ -51,7 +77,9 @@
       "check_type": "po_match",
       "severity": "block",
       "required": true,
-      "depends_on": ["INV-EXT-001"],
+      "depends_on": [
+        "INV-EXT-001"
+      ],
       "requirement": "Referenced PO number must exist and supplier name must match PO vendor or approved alias",
       "field_key": "po_number",
       "params": {},
@@ -63,7 +91,9 @@
       "check_type": "receipt",
       "severity": "block",
       "required": true,
-      "depends_on": ["INV-PO-001"],
+      "depends_on": [
+        "INV-PO-001"
+      ],
       "requirement": "Approved Goods Received Note (GRN) must exist for the referenced PO",
       "field_key": "grn_number",
       "params": {},
@@ -75,10 +105,14 @@
       "check_type": "quantity",
       "severity": "block",
       "required": true,
-      "depends_on": ["INV-GRN-001"],
+      "depends_on": [
+        "INV-GRN-001"
+      ],
       "requirement": "Invoiced line quantities must not exceed received GRN quantities",
       "field_key": "lines",
-      "params": { "tolerance_pct": 0.0 },
+      "params": {
+        "tolerance_pct": 0.0
+      },
       "source": "AP Control 3.3: Quantity three-way reconciliation"
     },
     {
@@ -87,10 +121,14 @@
       "check_type": "price",
       "severity": "block",
       "required": true,
-      "depends_on": ["INV-PO-001"],
+      "depends_on": [
+        "INV-PO-001"
+      ],
       "requirement": "Invoiced unit prices must not exceed contracted PO unit prices beyond 2% tolerance",
       "field_key": "lines",
-      "params": { "tolerance_pct": 2.0 },
+      "params": {
+        "tolerance_pct": 2.0
+      },
       "source": "AP Control 3.4: Contracted price variance check"
     },
     {
@@ -99,11 +137,44 @@
       "check_type": "total",
       "severity": "block",
       "required": true,
-      "depends_on": ["INV-QTY-001", "INV-PRC-001"],
+      "depends_on": [
+        "INV-QTY-001",
+        "INV-PRC-001"
+      ],
       "requirement": "Sum of invoiced line totals must match quoted invoice total within 0.05",
       "field_key": "total",
-      "params": { "tolerance_abs": 0.05 },
+      "params": {
+        "tolerance_abs": 0.05
+      },
       "source": "AP Control 3.5: Arithmetic integrity check"
+    },
+    {
+      "rule_id": "INV-DATE-001",
+      "node_id": "NODE-2",
+      "check_type": "date",
+      "severity": "block",
+      "required": true,
+      "depends_on": [
+        "INV-EXT-001"
+      ],
+      "requirement": "Invoice date must be a quoted, valid calendar date and not after the audit date",
+      "field_key": "invoice_date",
+      "params": {},
+      "source": "AP Control 1.2: Invoice date validity"
+    },
+    {
+      "rule_id": "INV-CUR-001",
+      "node_id": "NODE-2",
+      "check_type": "currency",
+      "severity": "block",
+      "required": true,
+      "depends_on": [
+        "INV-PO-001"
+      ],
+      "requirement": "Invoice currency must match the purchase order currency",
+      "field_key": "currency",
+      "params": {},
+      "source": "AP Control 3.6: Currency consistency check"
     },
     {
       "rule_id": "INV-GATE-001",
@@ -118,7 +189,9 @@
         "INV-GRN-001",
         "INV-QTY-001",
         "INV-PRC-001",
-        "INV-TOT-001"
+        "INV-TOT-001",
+        "INV-DATE-001",
+        "INV-CUR-001"
       ],
       "requirement": "Explicit named AP reviewer sign-off required before unlocking audit evidence packet",
       "field_key": "human_approval",
