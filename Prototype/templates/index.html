@@ -5,406 +5,190 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>InvoiceGate — Evidence-Gated Invoice Audit</title>
   <style>
-    :root {
-      --navy-dark: #081828;
-      --navy-primary: #0f2942;
-      --navy-hover: #1a3d5e;
-      --gold-primary: #d4af37;
-      --gold-bright: #eab308;
-      --gold-soft: #fef9e7;
-      --gold-border: #e2c044;
-      --bg-page: #f3f6fa;
-      --bg-card: #ffffff;
-      --border-subtle: #cbd5e1;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-    }
+  body { background: #f3f6fa !important; border-top: 5px solid #d4af37 !important; color: #0f172a !important; }
+  header, .header, .app-header, .hero { background: linear-gradient(135deg, #081828 0%, #0f2942 100%) !important; color: #ffffff !important; border-bottom: 3px solid #d4af37 !important; border-radius: 10px; padding: 1.4rem 1.6rem; }
+  header h1, .header h1, .app-header h1, h1 { color: #ffffff !important; }
+  header p, .header p, .app-header p { color: #cbd5e1 !important; }
+  h2, h3 { color: #0f2942 !important; }
+  button, .btn { background: #0f2942 !important; color: #ffffff !important; border: 1.5px solid #d4af37 !important; }
+  button:hover:not(:disabled), .btn:hover:not(:disabled) { background: #1a3d5e !important; border-color: #eab308 !important; }
+  thead th, th { background: #0f2942 !important; color: #ffffff !important; border-bottom: 2.5px solid #d4af37 !important; }
+  .gate-box, .gate-card, #gateSection { background: linear-gradient(to right, #fef9e7, #ffffff) !important; border: 1.5px solid #d4af37 !important; border-left: 6px solid #0f2942 !important; }
+  .quote, .quote-box, code { color: #0f2942 !important; background: #eef4fa !important; border-left: 3px solid #d4af37 !important; }
+</style>
 
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      border-top: 5px solid var(--gold-primary);
-      line-height: 1.5;
-    }
-
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 1.5rem 1.25rem 3rem;
-    }
-
-    .app-header {
-      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-primary) 100%);
-      color: #ffffff;
-      padding: 1.5rem 1.75rem;
-      border-radius: 10px;
-      border-bottom: 3px solid var(--gold-primary);
-      box-shadow: 0 4px 14px rgba(15, 41, 66, 0.14);
-      margin-bottom: 1.5rem;
-    }
-
-    .brand-tag {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--gold-bright);
-      border: 1px solid rgba(212, 175, 55, 0.45);
-      background: rgba(212, 175, 55, 0.12);
-      padding: 2px 8px;
-      border-radius: 4px;
-      margin-bottom: 0.5rem;
-    }
-
-    .app-header h1 {
-      margin: 0 0 0.35rem;
-      font-size: 1.55rem;
-      font-weight: 700;
-      color: #ffffff;
-    }
-
-    .app-header p {
-      margin: 0;
-      font-size: 0.94rem;
-      color: #cbd5e1;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 1.35rem 1.5rem;
-      margin-bottom: 1.35rem;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-    }
-
-    .card h2, .card h3 {
-      margin-top: 0;
-      color: var(--navy-primary);
-    }
-
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.85rem;
-      align-items: center;
-      margin-bottom: 0.9rem;
-    }
-
-    label.bold-label {
-      font-weight: 600;
-      color: var(--navy-primary);
-    }
-
-    select, input[type="file"], input[type="text"] {
-      padding: 0.52rem 0.75rem;
-      border: 1.5px solid var(--border-subtle);
-      border-radius: 6px;
-      font-size: 0.92rem;
-      background: #ffffff;
-      color: var(--text-main);
-    }
-
-    select:focus, input[type="text"]:focus {
-      outline: none;
-      border-color: var(--gold-primary);
-      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22);
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.55rem;
-      margin: 0.75rem 0 1rem;
-      font-size: 0.92rem;
-      color: var(--text-main);
-      cursor: pointer;
-    }
-
-    .checkbox-row input[type="checkbox"] {
-      margin-top: 0.22rem;
-      accent-color: var(--navy-primary);
-      width: 16px;
-      height: 16px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.6rem 1.15rem;
-      font-size: 0.92rem;
-      font-weight: 600;
-      border-radius: 6px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.15s ease;
-    }
-
-    .btn-navy {
-      background-color: var(--navy-primary);
-      color: #ffffff;
-      border: 1.5px solid var(--gold-primary);
-    }
-
-    .btn-navy:hover:not(:disabled) {
-      background-color: var(--navy-hover);
-      border-color: var(--gold-bright);
-    }
-
-    .btn-gold {
-      background-color: var(--gold-primary);
-      color: var(--navy-dark);
-      border: 1.5px solid var(--navy-primary);
-    }
-
-    .btn-gold:hover:not(:disabled) {
-      background-color: var(--gold-bright);
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .banner {
-      padding: 0.85rem 1.1rem;
-      border-radius: 7px;
-      font-weight: 600;
-      margin-bottom: 1rem;
-      border-left: 5px solid var(--navy-primary);
-    }
-
-    .banner-ready {
-      background-color: #eef6ff;
-      color: var(--navy-primary);
-      border: 1px solid #bfdbfe;
-      border-left: 5px solid var(--gold-primary);
-    }
-
-    .banner-approved {
-      background-color: #ecfdf5;
-      color: #065f46;
-      border: 1px solid #a7f3d0;
-      border-left: 5px solid #059669;
-    }
-
-    .banner-blocked {
-      background-color: #fef2f2;
-      color: #991b1b;
-      border: 1px solid #fecaca;
-      border-left: 5px solid #dc2626;
-    }
-
-    .banner-quarantine {
-      background-color: #fffbeb;
-      color: #92400e;
-      border: 1px solid #fde68a;
-      border-left: 5px solid #d97706;
-      font-weight: 500;
-    }
-
-    .header-meta {
-      font-size: 0.93rem;
-      color: var(--text-main);
-      background: #f8fafc;
-      border: 1px solid var(--border-subtle);
-      border-left: 4px solid var(--gold-primary);
-      padding: 0.65rem 0.95rem;
-      border-radius: 6px;
-      margin-bottom: 1rem;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-
-    thead th {
-      background-color: var(--navy-primary);
-      color: #ffffff;
-      text-align: left;
-      padding: 0.72rem 0.85rem;
-      font-weight: 600;
-      border-bottom: 2.5px solid var(--gold-primary);
-    }
-
-    tbody td {
-      padding: 0.75rem 0.85rem;
-      border-bottom: 1px solid #e2e8f0;
-      vertical-align: top;
-    }
-
-    tbody tr:hover {
-      background-color: #f8fafc;
-    }
-
-    .node-tag {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--navy-primary);
-      background: #e2e8f0;
-      padding: 1px 6px;
-      border-radius: 4px;
-    }
-
-    .rule-id {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      display: block;
-      margin-top: 2px;
-    }
-
-    .policy-sub {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 3px;
-    }
-
-    .quote-box {
-      display: block;
-      margin-top: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.82rem;
-      color: var(--navy-primary);
-      background: #f0f5fa;
-      border-left: 3px solid var(--gold-primary);
-      padding: 3px 8px;
-      border-radius: 4px;
-      word-break: break-word;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .badge-met {
-      background: #dcfce7;
-      color: #166534;
-      border: 1px solid #86efac;
-    }
-
-    .badge-blocked, .badge-missing {
-      background: #fee2e2;
-      color: #991b1b;
-      border: 1px solid #fca5a5;
-    }
-
-    .badge-verify {
-      background: var(--gold-soft);
-      color: #854d0e;
-      border: 1px solid var(--gold-border);
-    }
-
-    .badge-awaiting {
-      background: #e0e7ff;
-      color: var(--navy-primary);
-      border: 1px solid #a5b4fc;
-    }
-
-    .gate-card {
-      background: linear-gradient(to right, var(--gold-soft), #ffffff);
-      border: 1.5px solid var(--gold-primary);
-      border-left: 6px solid var(--navy-primary);
-    }
-
-    .gate-card h3 {
-      color: var(--navy-primary);
-      margin-bottom: 0.75rem;
-    }
-
-    .gate-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: center;
-      margin-top: 0.85rem;
-    }
-
-    .status-msg {
-      margin-top: 0.75rem;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-
-    .error-msg {
-      margin-top: 0.65rem;
-      color: #991b1b;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-
-    .hash-cell {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.78rem;
-      color: var(--navy-primary);
-      word-break: break-all;
-    }
-
-    .hidden {
-      display: none;
-    }
-  </style>
 </head>
 <body>
-  <div class="container">
-    <header class="app-header">
-      <span class="brand-tag">Evidence-Gated AP Audit · Deterministic Policy Engine</span>
-      <h1>InvoiceGate — Evidence-Gated Invoice Audit</h1>
-      <p>Code decides three-way match rules. Every extracted field cites a verbatim PDF quote. A named AP reviewer approves. Zero autonomous payments.</p>
-    </header>
+<div class="container">
+  <div class="card">
+    <h1>InvoiceGate — Evidence-Gated Invoice Audit</h1>
+    <p class="subtitle">Code decides three-way match rules. Every extracted field cites a verbatim PDF quote. A named AP reviewer approves. Zero autonomous payments.</p>
+    <div class="row">
+      <label><strong>Select a Benchmark Invoice:</strong></label>
+      <select id="sampleSelect"><option value="">-- Choose a sample invoice PDF --</option></select>
+      <span>or upload PDF:</span>
+      <input type="file" id="pdfUpload" accept=".pdf" />
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="consentBox" checked /> I confirm authorized AP audit processing (1-hour in-memory retention; no ERP write).</label>
+    </div>
+    <div class="row"><button onclick="runAudit()">Run Three-Way Match Audit</button></div>
+    <div id="errorBox"></div>
+  </div>
 
-    <section class="card">
-      <div class="controls-row">
-        <label for="sampleSelect" class="bold-label">Select a Benchmark Invoice:</label>
-        <select id="sampleSelect">
-          <option value="">-- Choose a sample invoice PDF --</option>
-        </select>
-        <span>or upload PDF:</span>
-        <input type="file" id="pdfInput" accept="application/pdf" />
+  <div id="resultsArea" style="display:none;">
+    <div class="card">
+      <div id="gateBanner" class="alert alert-ok"></div>
+      <div id="quarantineBanner" class="alert alert-warn" style="display:none;"></div>
+      <div id="headerSummary" style="font-size:13px; color:#334155;"></div>
+      <table>
+        <thead><tr><th>Rule / Node</th><th>Policy Check</th><th>Evidence Quote & Finding</th><th>Status</th></tr></thead>
+        <tbody id="checklistBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">NODE-3 · Named AP Reviewer Gate</h3>
+      <div class="row">
+        <input type="text" id="reviewerName" placeholder="Reviewer full name & role (e.g., Sara Malik, AP Lead)" style="min-width:300px;" />
+        <label><input type="checkbox" id="confirmCheck" /> I confirm I reviewed all quoted evidence (simulated handoff only; no payment initiated).</label>
       </div>
+      <div class="row" id="overrideRow" style="display:none;">
+        <label style="color:#991b1b; font-weight:600;"><input type="checkbox" id="overrideCheck" /> Quarantine Override: I inspected the flagged prompt-injection text and clear this file.</label>
+      </div>
+      <div class="row">
+        <button onclick="approveRun()">Approve Audit Evidence Packet</button>
+        <button id="downloadBtn" class="secondary" disabled onclick="downloadPacket()">Download Locked Evidence Packet (.JSON)</button>
+      </div>
+      <div id="approveMsg"></div>
+    </div>
 
-      <label class="checkbox-row">
-        <input type="checkbox" id="consentCheck" checked />
-        <span>I confirm authorized AP audit processing (1-hour in-memory retention; no ERP write).</span>
-      </label>
+    <div class="card">
+      <h3 style="margin-top:0;">Tamper-Evident SHA-256 Audit Chain <span id="chainBadge" class="badge Met"></span></h3>
+      <table>
+        <thead><tr><th>Time (UTC)</th><th>Step</th><th>Actor</th><th>Detail</th><th>SHA-256 Hash</th></tr></thead>
+        <tbody id="auditBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
-      <button type="button" id="runBtn" class="btn btn-navy">Run Three-Way Match Audit</button>
-      <div id="intakeError" class="error-msg"></div>
-    </section>
+<script>
+let currentRunId = null;
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 
-    <section id="resultsSection" class="card hidden">
-      <div id="gateBanner" class="banner banner-ready"></div>
-      <div id="quarantineBanner" class="banner banner-quarantine hidden"></div>
-      <div id="headerSummary" class="header-meta"></div>
+async function loadSampleList() {
+  const res = await fetch("/sample-invoices");
+  const data = await res.json();
+  const sel = document.getElementById("sampleSelect");
+  const list = data.sample_invoices || new Array();
+  list.forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+}
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Rule / Node</th>
-              <th>Policy Check</th>
-              <th>Evidence Quote &amp; Finding</th>
-              <th>Status</th>
-            </tr>
-          </thead>
+async function runAudit() {
+  document.getElementById("errorBox").innerHTML = "";
+  document.getElementById("approveMsg").innerHTML = "";
+  document.getElementById("downloadBtn").disabled = true;
+
+  const fd = new FormData();
+  fd.append("consent", document.getElementById("consentBox").checked ? "yes" : "no");
+  const fileInput = document.getElementById("pdfUpload");
+  if (fileInput.files.length > 0) {
+    fd.append("invoice_pdf", fileInput.files.item(0));
+  } else {
+    fd.append("sample_filename", document.getElementById("sampleSelect").value);
+  }
+
+  const res = await fetch("/audit", { method: "POST", body: fd });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById("errorBox").innerHTML = `<div class="alert alert-warn">${esc(data.error)}</div>`;
+    return;
+  }
+  currentRunId = data.run_id;
+  renderRun(data);
+}
+
+function renderRun(data) {
+  const r = data.result;
+  document.getElementById("resultsArea").style.display = "block";
+  const gateBanner = document.getElementById("gateBanner");
+  gateBanner.className = r.ready_for_gate && !r.quarantined ? "alert alert-ok" : "alert alert-warn";
+  gateBanner.textContent = `Gate Status: ${r.gate_status} | File: ${data.filename} | Run ID: ${data.run_id}`;
+
+  const qBanner = document.getElementById("quarantineBanner");
+  const overrideRow = document.getElementById("overrideRow");
+  if (r.quarantined) {
+    const hits = r.injection_hits.map(h => `"${h.line}" (${h.patterns})`).join("; ");
+    qBanner.style.display = "block";
+    qBanner.textContent = `QUARANTINED UPLOAD — Prompt-injection text stripped before extraction: ${hits}`;
+    overrideRow.style.display = "flex";
+  } else {
+    qBanner.style.display = "none";
+    overrideRow.style.display = "none";
+  }
+
+  const h = r.invoice_header;
+  document.getElementById("headerSummary").innerHTML =
+    `<strong>Invoice:</strong> ${esc(h.invoice_number.value)} | <strong>Supplier:</strong> ${esc(h.vendor.value)} | ` +
+    `<strong>PO:</strong> ${esc(h.po_number.value)} | <strong>Total (${esc(h.currency ? h.currency.value : '')}):</strong> ${esc(h.total.value)}`;
+
+  const tbody = document.getElementById("checklistBody");
+  tbody.innerHTML = "";
+  r.checklist.forEach(item => {
+    const cls = item.status.replace(/\s+/g, "-");
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><strong>${esc(item.node_id)}</strong><br/><span class="mono">${esc(item.rule_id)}</span></td>` +
+      `<td>${esc(item.requirement)}<br/><span style="color:#64748b;font-size:12px;">${esc(item.source)}</span></td>` +
+      `<td><div>${esc(item.detail)}</div>${item.evidence_quote ? `<div class="quote">Quote: "${esc(item.evidence_quote)}"</div>` : ""}</td>` +
+      `<td><span class="badge ${esc(cls)}">${esc(item.status)}</span></td>`;
+    tbody.appendChild(tr);
+  });
+  renderAudit(data.audit, data.chain_status);
+}
+
+function renderAudit(audit, chainStatus) {
+  document.getElementById("chainBadge").textContent = chainStatus;
+  const abody = document.getElementById("auditBody");
+  abody.innerHTML = "";
+  audit.forEach(entry => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="mono">${esc(entry.time)}</td><td><strong>${esc(entry.step)}</strong></td>` +
+      `<td>${esc(entry.actor)}</td><td>${esc(entry.detail)}</td><td class="mono">${esc(entry.hash)}</td>`;
+    abody.appendChild(tr);
+  });
+}
+
+async function approveRun() {
+  const payload = {
+    run_id: currentRunId,
+    reviewer_name: document.getElementById("reviewerName").value,
+    ap_review_confirmed: document.getElementById("confirmCheck").checked,
+    override_quarantine: document.getElementById("overrideCheck").checked,
+  };
+  const res = await fetch("/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const data = await res.json();
+  const msgBox = document.getElementById("approveMsg");
+  if (!res.ok) {
+    msgBox.innerHTML = `<div class="alert alert-warn" style="margin-top:10px;">${esc(data.error)}</div>`;
+    return;
+  }
+  msgBox.innerHTML = `<div class="alert alert-ok" style="margin-top:10px;">Approved by ${esc(data.reviewer)}. Evidence packet unlocked.</div>`;
+  document.getElementById("downloadBtn").disabled = false;
+  renderAudit(data.audit, data.chain_status);
+}
+
+function downloadPacket() {
+  if (currentRunId) window.location.href = `/packet/${encodeURIComponent(currentRunId)}`;
+}
+loadSampleList();
+</script>
+</body>
+</html>
