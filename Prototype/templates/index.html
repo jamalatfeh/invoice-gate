@@ -5,33 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>InvoiceGate — Evidence-Gated Invoice Audit</title>
   <style>
-  body { background: #f3f6fa !important; border-top: 5px solid #d4af37 !important; color: #0f172a !important; }
-  body > div:first-of-type > div:first-child,
-  body > div:first-of-type > header,
-  body > header,
-  .header, .app-header, .hero, .top-banner, .topbar, .banner-top {
-    background: linear-gradient(135deg, #081828 0%, #0f2942 100%) !important;
-    color: #ffffff !important;
-    border-bottom: 3px solid #d4af37 !important;
-    border-radius: 10px !important;
-    padding: 1.35rem 1.6rem !important;
-    margin-bottom: 1.25rem !important;
-  }
-  h1 {
-    background: linear-gradient(135deg, #081828 0%, #0f2942 100%) !important;
-    color: #ffffff !important;
-    border-left: 5px solid #d4af37 !important;
-    border-bottom: 2px solid #d4af37 !important;
-    padding: 0.85rem 1.15rem !important;
-    border-radius: 8px !important;
-    display: block !important;
-  }
-  h2, h3 { color: #0f2942 !important; }
-  button, .btn { background: #0f2942 !important; color: #ffffff !important; border: 1.5px solid #d4af37 !important; }
-  button:hover:not(:disabled), .btn:hover:not(:disabled) { background: #1a3d5e !important; border-color: #eab308 !important; }
-  thead th, th { background: #0f2942 !important; color: #ffffff !important; border-bottom: 2.5px solid #d4af37 !important; }
-  #gateSection, .gate-box, .gate-card { background: linear-gradient(to right, #fef9e7, #ffffff) !important; border: 1.5px solid #d4af37 !important; border-left: 6px solid #0f2942 !important; }
-  .quote, .quote-box, code { color: #0f2942 !important; background: #eef4fa !important; border-left: 3px solid #d4af37 !important; }
+    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    h1 { margin: 0 0 6px 0; font-size: 24px; }
+    .subtitle { color: #475569; margin: 0 0 16px 0; font-size: 14px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    select, input[type="text"], input[type="file"] { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    button { background: #0f172a; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #334155; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; vertical-align: top; }
+    th { background: #0f172a; color: #fff; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+    .Met { background: #dcfce7; color: #166534; }
+    .Blocked { background: #fee2e2; color: #991b1b; }
+    .Missing { background: #fef3c7; color: #92400e; }
+    .To-verify { background: #e0f2fe; color: #075985; }
+    .Awaiting-Human-Approval { background: #ede9fe; color: #5b21b6; }
+    .quote { color: #15803d; font-family: monospace; font-size: 12px; margin-top: 4px; }
+    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; font-weight: 600; }
+    .alert-warn { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .alert-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .mono { font-family: monospace; font-size: 12px; word-break: break-all; }
+  
+    /* navy / gold theme */
+    body { background: #f3f6fa; border-top: 5px solid #d4af37; }
+    h1 { background: linear-gradient(135deg, #081828 0%, #0f2942 100%); color: #fff; border-left: 5px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 14px 18px; border-radius: 8px; font-size: 24px; }
+    .card { border-top: 3px solid #d4af37; }
+    h2, h3 { color: #0f2942; }
+    button { background: #0f2942; color: #fff; border: 1.5px solid #d4af37; }
+    button.secondary { background: #1a3d5e; }
+    button:hover:not(:disabled) { background: #1a3d5e; border-color: #eab308; }
+    th { background: #0f2942; color: #fff; border-bottom: 2.5px solid #d4af37; }
+    .quote { color: #0f2942; background: #eef4fa; border-left: 3px solid #d4af37; padding: 3px 8px; }
 </style>
 
 </head>
