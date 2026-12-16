@@ -6,14 +6,31 @@
   <title>InvoiceGate — Evidence-Gated Invoice Audit</title>
   <style>
   body { background: #f3f6fa !important; border-top: 5px solid #d4af37 !important; color: #0f172a !important; }
-  header, .header, .app-header, .hero { background: linear-gradient(135deg, #081828 0%, #0f2942 100%) !important; color: #ffffff !important; border-bottom: 3px solid #d4af37 !important; border-radius: 10px; padding: 1.4rem 1.6rem; }
-  header h1, .header h1, .app-header h1, h1 { color: #ffffff !important; }
-  header p, .header p, .app-header p { color: #cbd5e1 !important; }
+  body > div:first-of-type > div:first-child,
+  body > div:first-of-type > header,
+  body > header,
+  .header, .app-header, .hero, .top-banner, .topbar, .banner-top {
+    background: linear-gradient(135deg, #081828 0%, #0f2942 100%) !important;
+    color: #ffffff !important;
+    border-bottom: 3px solid #d4af37 !important;
+    border-radius: 10px !important;
+    padding: 1.35rem 1.6rem !important;
+    margin-bottom: 1.25rem !important;
+  }
+  h1 {
+    background: linear-gradient(135deg, #081828 0%, #0f2942 100%) !important;
+    color: #ffffff !important;
+    border-left: 5px solid #d4af37 !important;
+    border-bottom: 2px solid #d4af37 !important;
+    padding: 0.85rem 1.15rem !important;
+    border-radius: 8px !important;
+    display: block !important;
+  }
   h2, h3 { color: #0f2942 !important; }
   button, .btn { background: #0f2942 !important; color: #ffffff !important; border: 1.5px solid #d4af37 !important; }
   button:hover:not(:disabled), .btn:hover:not(:disabled) { background: #1a3d5e !important; border-color: #eab308 !important; }
   thead th, th { background: #0f2942 !important; color: #ffffff !important; border-bottom: 2.5px solid #d4af37 !important; }
-  .gate-box, .gate-card, #gateSection { background: linear-gradient(to right, #fef9e7, #ffffff) !important; border: 1.5px solid #d4af37 !important; border-left: 6px solid #0f2942 !important; }
+  #gateSection, .gate-box, .gate-card { background: linear-gradient(to right, #fef9e7, #ffffff) !important; border: 1.5px solid #d4af37 !important; border-left: 6px solid #0f2942 !important; }
   .quote, .quote-box, code { color: #0f2942 !important; background: #eef4fa !important; border-left: 3px solid #d4af37 !important; }
 </style>
 
